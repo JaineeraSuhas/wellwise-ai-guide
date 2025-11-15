@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Heart, Menu } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -35,9 +36,11 @@ const Navigation = () => {
           
           {/* CTA Button */}
           <div className="hidden md:block">
-            <Button className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl">
-              Get Started
-            </Button>
+            <Link to="/auth">
+              <Button className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl">
+                Get Started
+              </Button>
+            </Link>
           </div>
           
           {/* Mobile Menu Button */}
