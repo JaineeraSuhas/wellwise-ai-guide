@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MessageSquare, Shield } from "lucide-react";
+import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero-health.jpg";
 
 const Hero = () => {
@@ -38,13 +39,15 @@ const Hero = () => {
           
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
-            <Button 
-              size="lg" 
-              className="group bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-6 text-lg rounded-2xl shadow-lg hover:shadow-xl transition-all"
-            >
-              <MessageSquare className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-              Start Chatting Now
-            </Button>
+            <Link to="/auth">
+              <Button 
+                size="lg" 
+                className="group bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-6 text-lg rounded-2xl shadow-lg hover:shadow-xl transition-all"
+              >
+                <MessageSquare className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                Start Chatting Now
+              </Button>
+            </Link>
             <Button 
               size="lg" 
               variant="outline" 
