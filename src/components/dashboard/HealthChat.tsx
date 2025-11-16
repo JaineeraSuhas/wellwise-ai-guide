@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Send, Loader2 } from "lucide-react";
+import { Send, Loader2, Mic, MicOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Message {
@@ -13,13 +14,44 @@ interface Message {
 }
 
 const HealthChat = ({ userId }: { userId: string }) => {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const synthRef = useRef<SpeechSynthesis | null>(null);
 
   useEffect(() => {
     loadMessages();
+    
+    // Initialize speech recognition
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(transcript);
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current.onerror = () => {
+        toast.error('Voice recognition error');
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current.onend = () => {
+        setIsRecording(false);
+      };
+    }
+    
+    // Initialize speech synthesis
+    synthRef.current = window.speechSynthesis;
   }, [userId]);
 
   useEffect(() => {
@@ -90,6 +122,9 @@ const HealthChat = ({ userId }: { userId: string }) => {
         ...prev,
         { role: "assistant", content: assistantMessage, created_at: new Date().toISOString() },
       ]);
+      
+      // Speak the response
+      speakText(assistantMessage);
     } catch (error: any) {
       toast.error("Failed to get AI response");
       console.error(error);
@@ -98,12 +133,50 @@ const HealthChat = ({ userId }: { userId: string }) => {
     }
   };
 
+  const toggleRecording = () => {
+    if (!recognitionRef.current) {
+      toast.error('Voice recognition not supported in this browser');
+      return;
+    }
+    
+    if (isRecording) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+      setIsRecording(true);
+    }
+  };
+
+  const speakText = (text: string) => {
+    if (!synthRef.current) {
+      toast.error('Speech synthesis not supported');
+      return;
+    }
+    
+    // Cancel any ongoing speech
+    synthRef.current.cancel();
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    
+    synthRef.current.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    if (synthRef.current) {
+      synthRef.current.cancel();
+      setIsSpeaking(false);
+    }
+  };
+
   return (
     <Card className="flex flex-col h-[600px]">
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {messages.length === 0 && (
           <div className="text-center text-muted-foreground py-12">
-            <p>Start a conversation with your AI health assistant</p>
+            <p>{t('typeMessage')}</p>
           </div>
         )}
         {messages.map((message, index) => (
@@ -135,20 +208,41 @@ const HealthChat = ({ userId }: { userId: string }) => {
       </div>
 
       <div className="border-t border-border p-4">
+        {isSpeaking && (
+          <div className="mb-2 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Volume2 className="w-4 h-4 animate-pulse" />
+            {t('speaking')}
+            <Button variant="ghost" size="sm" onClick={stopSpeaking}>
+              Stop
+            </Button>
+          </div>
+        )}
         <div className="flex gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && !loading && sendMessage()}
-            placeholder="Ask about your health..."
+            placeholder={t('typeMessage')}
             disabled={loading}
           />
           <Button
+            onClick={toggleRecording}
+            variant={isRecording ? "destructive" : "outline"}
+            size="icon"
+            disabled={loading}
+          >
+            {isRecording ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </Button>
+          <Button
             onClick={sendMessage}
             disabled={loading || !input.trim()}
-            className="bg-primary hover:bg-primary-hover"
+            className="gap-2"
           >
-            <Send className="w-4 h-4" />
+            {loading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Send className="w-5 h-5" />
+            )}
           </Button>
         </div>
       </div>

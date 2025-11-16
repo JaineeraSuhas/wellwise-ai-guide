@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, Image as ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 interface HealthImage {
@@ -19,13 +21,16 @@ interface HealthImage {
   image_url: string;
   image_type: string | null;
   notes: string | null;
+  analysis_result: any;
   created_at: string;
 }
 
 const HealthImages = ({ userId }: { userId: string }) => {
+  const { t } = useTranslation();
   const [images, setImages] = useState<HealthImage[]>([]);
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState<string | null>(null);
   const [imageType, setImageType] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -68,20 +73,29 @@ const HealthImages = ({ userId }: { userId: string }) => {
         .from("health-images")
         .getPublicUrl(fileName);
 
-      const { error: dbError } = await supabase.from("health_images").insert({
-        user_id: userId,
-        image_url: publicUrl,
-        image_type: imageType,
-        notes: notes,
-      });
+      const { data: insertData, error: dbError } = await supabase
+        .from("health_images")
+        .insert({
+          user_id: userId,
+          image_url: publicUrl,
+          image_type: imageType,
+          notes: notes,
+        })
+        .select()
+        .single();
 
       if (dbError) throw dbError;
 
-      toast.success("Image uploaded successfully");
+      toast.success(t('uploadImage') + ' ' + t('analyzing'));
       setImageType("");
       setNotes("");
       setOpen(false);
       loadImages();
+      
+      // Analyze the image
+      if (insertData) {
+        analyzeImage(insertData.id, publicUrl, imageType);
+      }
     } catch (error: any) {
       toast.error("Failed to upload image");
       console.error(error);
@@ -90,24 +104,48 @@ const HealthImages = ({ userId }: { userId: string }) => {
     }
   };
 
+  const analyzeImage = async (imageId: string, imageUrl: string, imageType: string) => {
+    setAnalyzing(imageId);
+    try {
+      const { data, error } = await supabase.functions.invoke('image-analysis', {
+        body: { imageUrl, imageType }
+      });
+
+      if (error) throw error;
+
+      await supabase
+        .from('health_images')
+        .update({ analysis_result: { analysis: data.analysis } })
+        .eq('id', imageId);
+
+      toast.success(t('analysis') + ' complete');
+      loadImages();
+    } catch (error) {
+      toast.error('Failed to analyze image');
+      console.error(error);
+    } finally {
+      setAnalyzing(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Health Images</h2>
+        <h2 className="text-2xl font-bold">{t('healthImages')}</h2>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2 bg-primary hover:bg-primary-hover">
+            <Button className="gap-2">
               <Upload className="w-4 h-4" />
-              Upload Image
+              {t('uploadImage')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Upload Health Image</DialogTitle>
+              <DialogTitle>{t('uploadImage')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="type">Type</Label>
+                <Label htmlFor="type">{t('imageType')}</Label>
                 <Input
                   id="type"
                   value={imageType}
@@ -116,8 +154,8 @@ const HealthImages = ({ userId }: { userId: string }) => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Input
+                <Label htmlFor="notes">{t('notes')}</Label>
+                <Textarea
                   id="notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -143,25 +181,54 @@ const HealthImages = ({ userId }: { userId: string }) => {
         {images.length === 0 ? (
           <Card className="col-span-full p-12 text-center text-muted-foreground">
             <ImageIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>No health images uploaded yet.</p>
+            <p>{t('noImages')}</p>
           </Card>
         ) : (
           images.map((image) => (
             <Card key={image.id} className="overflow-hidden">
-              <img
-                src={image.image_url}
-                alt={image.image_type || "Health image"}
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4">
-                <p className="font-semibold mb-1">{image.image_type || "Untitled"}</p>
+              <div className="aspect-square relative">
+                <img
+                  src={image.image_url}
+                  alt={image.image_type || "Health image"}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <CardContent className="p-4 space-y-2">
+                {image.image_type && (
+                  <div className="font-semibold flex items-center gap-2">
+                    {image.image_type}
+                    {analyzing === image.id && (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                  </div>
+                )}
                 {image.notes && (
-                  <p className="text-sm text-muted-foreground mb-2">{image.notes}</p>
+                  <p className="text-sm text-muted-foreground">{image.notes}</p>
+                )}
+                {image.analysis_result?.analysis && (
+                  <div className="mt-3 p-3 bg-accent/50 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      <span className="font-semibold text-sm">{t('analysis')}</span>
+                    </div>
+                    <p className="text-sm whitespace-pre-wrap">{image.analysis_result.analysis}</p>
+                  </div>
+                )}
+                {!image.analysis_result && analyzing !== image.id && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => analyzeImage(image.id, image.image_url, image.image_type || 'unknown')}
+                    className="w-full mt-2"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Analyze Image
+                  </Button>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {new Date(image.created_at).toLocaleDateString()}
+                  {t('uploadedOn')} {new Date(image.created_at).toLocaleDateString()}
                 </p>
-              </div>
+              </CardContent>
             </Card>
           ))
         )}

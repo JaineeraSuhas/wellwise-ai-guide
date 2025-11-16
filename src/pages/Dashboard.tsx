@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,11 @@ import HealthRecords from "@/components/dashboard/HealthRecords";
 import VaccinationSchedule from "@/components/dashboard/VaccinationSchedule";
 import HealthChat from "@/components/dashboard/HealthChat";
 import HealthImages from "@/components/dashboard/HealthImages";
+import Reminders from "@/components/dashboard/Reminders";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const Dashboard = () => {
+  const { t } = useTranslation();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -62,14 +66,17 @@ const Dashboard = () => {
               </div>
               <span className="text-xl font-bold">HealthFit AI</span>
             </div>
-            <Button
-              variant="outline"
-              onClick={handleLogout}
-              className="gap-2"
-            >
-              <LogOut className="w-4 h-4" />
-              Logout
-            </Button>
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <Button
+                variant="outline"
+                onClick={handleLogout}
+                className="gap-2"
+              >
+                <LogOut className="w-4 h-4" />
+                {t('logout')}
+              </Button>
+            </div>
           </div>
         </div>
       </nav>
@@ -83,11 +90,12 @@ const Dashboard = () => {
         </div>
 
         <Tabs defaultValue="chat" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
-            <TabsTrigger value="chat">AI Chat</TabsTrigger>
-            <TabsTrigger value="records">Health Records</TabsTrigger>
-            <TabsTrigger value="vaccinations">Vaccinations</TabsTrigger>
-            <TabsTrigger value="images">Health Images</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto">
+            <TabsTrigger value="chat">{t('aiChat')}</TabsTrigger>
+            <TabsTrigger value="records">{t('healthRecords')}</TabsTrigger>
+            <TabsTrigger value="vaccinations">{t('vaccinations')}</TabsTrigger>
+            <TabsTrigger value="images">{t('healthImages')}</TabsTrigger>
+            <TabsTrigger value="reminders">{t('reminders')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="chat" className="space-y-4">
@@ -104,6 +112,10 @@ const Dashboard = () => {
 
           <TabsContent value="images" className="space-y-4">
             <HealthImages userId={user?.id || ""} />
+          </TabsContent>
+
+          <TabsContent value="reminders" className="space-y-4">
+            <Reminders userId={user?.id || ""} />
           </TabsContent>
         </Tabs>
       </div>

@@ -158,6 +158,30 @@ export type Database = {
         }
         Relationships: []
       }
+      reminders: {
+        Row: {
+          created_at: string
+          id: string
+          reminder_date: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reminder_date: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reminder_date?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vaccination_schedule: {
         Row: {
           completed_at: string | null
