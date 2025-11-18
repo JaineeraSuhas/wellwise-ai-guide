@@ -141,9 +141,17 @@ const HealthChat = ({ userId }: { userId: string }) => {
     
     if (isRecording) {
       recognitionRef.current.stop();
+      setIsRecording(false);
     } else {
-      recognitionRef.current.start();
-      setIsRecording(true);
+      try {
+        recognitionRef.current.start();
+        setIsRecording(true);
+        toast.success('Listening... Speak now');
+      } catch (error) {
+        console.error('Error starting recognition:', error);
+        toast.error('Failed to start voice recognition');
+        setIsRecording(false);
+      }
     }
   };
 
