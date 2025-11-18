@@ -20,9 +20,12 @@ const HealthChat = ({ userId }: { userId: string }) => {
   const [loading, setLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [continuousMode, setContinuousMode] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
+  const autoSendTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const currentTranscriptRef = useRef("");
 
   useEffect(() => {
     loadMessages();
@@ -31,28 +34,81 @@ const HealthChat = ({ userId }: { userId: string }) => {
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
+      recognitionRef.current.continuous = true;
+      recognitionRef.current.interimResults = true;
+      recognitionRef.current.lang = 'en-US';
       
       recognitionRef.current.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        setInput(transcript);
-        setIsRecording(false);
+        let interimTranscript = '';
+        let finalTranscript = '';
+        
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        
+        // Stop AI if user starts speaking
+        if ((finalTranscript || interimTranscript) && isSpeaking) {
+          stopSpeaking();
+        }
+        
+        if (finalTranscript) {
+          currentTranscriptRef.current += finalTranscript;
+          setInput(currentTranscriptRef.current.trim());
+          
+          // Clear any existing timeout
+          if (autoSendTimeoutRef.current) {
+            clearTimeout(autoSendTimeoutRef.current);
+          }
+          
+          // Auto-send after 1.5 seconds of silence in continuous mode
+          if (continuousMode) {
+            autoSendTimeoutRef.current = setTimeout(() => {
+              if (currentTranscriptRef.current.trim()) {
+                sendMessageFromVoice(currentTranscriptRef.current.trim());
+                currentTranscriptRef.current = '';
+              }
+            }, 1500);
+          }
+        } else if (interimTranscript) {
+          setInput(currentTranscriptRef.current + interimTranscript);
+        }
       };
       
-      recognitionRef.current.onerror = () => {
-        toast.error('Voice recognition error');
-        setIsRecording(false);
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          toast.error(t('voiceRecognitionError'));
+        }
       };
       
       recognitionRef.current.onend = () => {
-        setIsRecording(false);
+        if (continuousMode && isRecording) {
+          // Restart recognition in continuous mode
+          try {
+            recognitionRef.current?.start();
+          } catch (e) {
+            console.error('Failed to restart recognition:', e);
+          }
+        } else {
+          setIsRecording(false);
+        }
       };
     }
     
     // Initialize speech synthesis
     synthRef.current = window.speechSynthesis;
-  }, [userId]);
+    
+    return () => {
+      if (autoSendTimeoutRef.current) {
+        clearTimeout(autoSendTimeoutRef.current);
+      }
+    };
+  }, [userId, continuousMode, isRecording, isSpeaking]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -73,11 +129,21 @@ const HealthChat = ({ userId }: { userId: string }) => {
     setMessages(data || []);
   };
 
+  const sendMessageFromVoice = async (message: string) => {
+    await sendMessageInternal(message, true);
+  };
+
   const sendMessage = async () => {
     if (!input.trim()) return;
+    await sendMessageInternal(input.trim(), false);
+  };
 
-    const userMessage = input.trim();
-    setInput("");
+  const sendMessageInternal = async (userMessage: string, fromVoice: boolean) => {
+    if (!userMessage) return;
+
+    if (!fromVoice) {
+      setInput("");
+    }
     setLoading(true);
 
     // Save user message
@@ -123,8 +189,10 @@ const HealthChat = ({ userId }: { userId: string }) => {
         { role: "assistant", content: assistantMessage, created_at: new Date().toISOString() },
       ]);
       
-      // Speak the response
-      speakText(assistantMessage);
+      // Speak the response in continuous mode
+      if (continuousMode) {
+        speakText(assistantMessage);
+      }
     } catch (error: any) {
       toast.error("Failed to get AI response");
       console.error(error);
@@ -135,23 +203,63 @@ const HealthChat = ({ userId }: { userId: string }) => {
 
   const toggleRecording = () => {
     if (!recognitionRef.current) {
-      toast.error('Voice recognition not supported in this browser');
+      toast.error('Speech recognition not supported');
       return;
     }
-    
+
     if (isRecording) {
       recognitionRef.current.stop();
       setIsRecording(false);
+      setContinuousMode(false);
+      currentTranscriptRef.current = '';
+      if (autoSendTimeoutRef.current) {
+        clearTimeout(autoSendTimeoutRef.current);
+      }
     } else {
       try {
+        currentTranscriptRef.current = '';
+        setInput('');
         recognitionRef.current.start();
         setIsRecording(true);
-        toast.success('Listening... Speak now');
+        toast.success('Listening...');
       } catch (error) {
-        console.error('Error starting recognition:', error);
         toast.error('Failed to start voice recognition');
+      }
+    }
+  };
+
+  const toggleContinuousMode = () => {
+    if (!recognitionRef.current) {
+      toast.error('Speech recognition not supported');
+      return;
+    }
+
+    const newMode = !continuousMode;
+    setContinuousMode(newMode);
+
+    if (newMode) {
+      // Start continuous listening
+      try {
+        currentTranscriptRef.current = '';
+        setInput('');
+        recognitionRef.current.start();
+        setIsRecording(true);
+        toast.success('Continuous conversation mode activated');
+      } catch (error) {
+        toast.error('Failed to start continuous mode');
+        setContinuousMode(false);
+      }
+    } else {
+      // Stop continuous listening
+      if (isRecording) {
+        recognitionRef.current.stop();
         setIsRecording(false);
       }
+      currentTranscriptRef.current = '';
+      if (autoSendTimeoutRef.current) {
+        clearTimeout(autoSendTimeoutRef.current);
+      }
+      toast.info('Continuous mode deactivated');
     }
   };
 
@@ -216,43 +324,69 @@ const HealthChat = ({ userId }: { userId: string }) => {
       </div>
 
       <div className="border-t border-border p-4">
-        {isSpeaking && (
-          <div className="mb-2 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Volume2 className="w-4 h-4 animate-pulse" />
-            {t('speaking')}
-            <Button variant="ghost" size="sm" onClick={stopSpeaking}>
-              Stop
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && !continuousMode && sendMessage()}
+              placeholder={continuousMode ? t('listeningContinuously') : t('typeMessage')}
+              disabled={loading || continuousMode}
+              className="flex-1"
+            />
+            <Button onClick={sendMessage} disabled={loading || !input.trim() || continuousMode}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+            <Button
+              onClick={toggleRecording}
+              variant={isRecording && !continuousMode ? "destructive" : "outline"}
+              disabled={loading || continuousMode}
+              size="icon"
+            >
+              {isRecording && !continuousMode ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </Button>
           </div>
-        )}
-        <div className="flex gap-2">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && !loading && sendMessage()}
-            placeholder={t('typeMessage')}
-            disabled={loading}
-          />
+          
           <Button
-            onClick={toggleRecording}
-            variant={isRecording ? "destructive" : "outline"}
-            size="icon"
+            onClick={toggleContinuousMode}
+            variant={continuousMode ? "default" : "secondary"}
+            className="w-full"
             disabled={loading}
           >
-            {isRecording ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-          </Button>
-          <Button
-            onClick={sendMessage}
-            disabled={loading || !input.trim()}
-            className="gap-2"
-          >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+            {continuousMode ? (
+              <>
+                <MicOff className="h-4 w-4 mr-2" />
+                {t('stopContinuousMode')}
+              </>
             ) : (
-              <Send className="w-5 h-5" />
+              <>
+                <Mic className="h-4 w-4 mr-2" />
+                {t('startContinuousMode')}
+              </>
             )}
           </Button>
         </div>
+        
+        {isSpeaking && (
+          <div className="flex items-center justify-between mt-2 p-2 bg-secondary rounded-lg">
+            <div className="flex items-center gap-2">
+              <Volume2 className="h-4 w-4 animate-pulse" />
+              <span className="text-sm">{t('speaking')}</span>
+            </div>
+            <Button onClick={stopSpeaking} variant="ghost" size="sm">
+              {t('stop')}
+            </Button>
+          </div>
+        )}
+        
+        {continuousMode && (
+          <div className="flex items-center justify-center mt-2 p-2 bg-primary/10 rounded-lg">
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 bg-primary rounded-full animate-pulse" />
+              <span className="text-sm font-medium">{t('continuousModeActive')}</span>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );
