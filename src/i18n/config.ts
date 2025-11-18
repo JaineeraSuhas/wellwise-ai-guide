@@ -39,6 +39,12 @@ const resources = {
       "startRecording": "Start Recording",
       "stopRecording": "Stop Recording",
       "speaking": "Speaking...",
+      "stop": "Stop",
+      "listeningContinuously": "Listening continuously...",
+      "startContinuousMode": "Start Continuous Conversation",
+      "stopContinuousMode": "Stop Continuous Conversation",
+      "continuousModeActive": "Continuous listening active - speak naturally",
+      "voiceRecognitionError": "Voice recognition error",
       
       // Health Records
       "addRecord": "Add Record",
@@ -119,6 +125,12 @@ const resources = {
       "startRecording": "Iniciar grabación",
       "stopRecording": "Detener grabación",
       "speaking": "Hablando...",
+      "stop": "Detener",
+      "listeningContinuously": "Escuchando continuamente...",
+      "startContinuousMode": "Iniciar Conversación Continua",
+      "stopContinuousMode": "Detener Conversación Continua",
+      "continuousModeActive": "Escucha continua activa - habla naturalmente",
+      "voiceRecognitionError": "Error de reconocimiento de voz",
       
       // Health Records
       "addRecord": "Agregar registro",
@@ -199,6 +211,12 @@ const resources = {
       "startRecording": "Démarrer l'enregistrement",
       "stopRecording": "Arrêter l'enregistrement",
       "speaking": "En cours de lecture...",
+      "stop": "Arrêter",
+      "listeningContinuously": "Écoute continue...",
+      "startContinuousMode": "Démarrer la Conversation Continue",
+      "stopContinuousMode": "Arrêter la Conversation Continue",
+      "continuousModeActive": "Écoute continue active - parlez naturellement",
+      "voiceRecognitionError": "Erreur de reconnaissance vocale",
       
       // Health Records
       "addRecord": "Ajouter un dossier",
