@@ -33,7 +33,7 @@ const ProfileBar = () => {
         <span className="ml-auto flex gap-2 print:hidden">
           <Button variant="secondary" size="sm" onClick={() => setAdding(!adding)}>{t("Add family member")}</Button>
           {current.id !== "me" && (
-            <Button variant="ghost" size="sm" onClick={() => window.confirm(`Delete ${current.name} and everything saved for them?`) && removeProfile(current.id)}>
+            <Button variant="ghost" size="sm" onClick={() => window.confirm(`${current.name}: ${t("Delete this profile and everything saved for them?")}`) && removeProfile(current.id)}>
               Delete profile
             </Button>
           )}

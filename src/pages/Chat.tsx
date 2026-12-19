@@ -66,7 +66,7 @@ const Chat = () => {
       if (byVoice) speak(spoken);
       setTurns((all) => [...all, { role: "assistant", text, spoken, urgent: data.urgent, sources }]);
     } catch (e) {
-      setError(`${(e as Error).message} Press send to try again.`);
+      setError((e as Error).message);
       setInput(asked);
     } finally {
       clearTimeout(slow);
@@ -111,11 +111,14 @@ const Chat = () => {
           {turns.map((turn, i) => (
             <div key={i} className={turn.role === "user" ? "ml-auto w-fit max-w-[85%] rounded-2xl bg-primary px-4 py-2 text-primary-foreground" : "space-y-2"}>
               {turn.urgent && <p className="font-bold text-destructive">{turn.urgent}</p>}
-              <p className="whitespace-pre-wrap">{turn.text}</p>
+              <p className="whitespace-pre-wrap" data-no-translate={turn.role === "user" || turn.text === turn.spoken ? true : undefined}>{turn.text}</p>
               {turn.sources?.map((s, n) => (
                 <details key={n} className="rounded-lg border border-border p-2 text-sm">
-                  <summary className="cursor-pointer">[{n + 1}] {s.topic}: {s.section}</summary>
-                  <p className="mt-2 text-muted-foreground">{s.text}</p>
+                  <summary className="cursor-pointer">
+                    <span>[{n + 1}] </span><span>{s.topic}</span>
+                    {language === "en" && <span data-no-translate>: {s.section}</span>}
+                  </summary>
+                  {language === "en" && <p className="mt-2 text-muted-foreground">{s.text}</p>}
                   <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-primary underline">Read on who.int</a>
                 </details>
               ))}
@@ -129,7 +132,12 @@ const Chat = () => {
           {busy && <p className="text-muted-foreground">{waking ? "Waking the free server. This can take up to a minute…" : "Searching…"}</p>}
           <div ref={end} />
         </div>
-        {error && <p className="text-destructive">{error}</p>}
+        {error && (
+          <div className="text-destructive">
+            <p>{error}</p>
+            <p>Press send to try again.</p>
+          </div>
+        )}
         <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="flex gap-2">
           <Input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} aria-label="Health question" placeholder="Type your question" />
           {Recognition && (

@@ -24,7 +24,7 @@ export const Header = () => {
           <span aria-hidden className="h-3 w-3 rounded-full bg-brand" /> HealthFit AI
         </Link>
         <div className="flex items-center gap-2">
-          <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} aria-label={t("Language")} className="h-9 rounded-full border border-input bg-background px-2 text-sm">
+          <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} aria-label={t("Language")} data-no-translate className="h-9 rounded-full border border-input bg-background px-2 text-sm">
             <option value="en">English</option>
             <option value="hi">हिन्दी</option>
             <option value="kn">ಕನ್ನಡ</option>

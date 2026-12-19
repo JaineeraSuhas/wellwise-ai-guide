@@ -87,7 +87,7 @@ const HealthCheck = () => {
           {riskError && <p className="text-destructive">{riskError}</p>}
           {risk && (
             <div className="space-y-2">
-              <p className="text-2xl font-bold">{risk.risk_percent}% estimated risk (BMI {risk.bmi})</p>
+              <p className="text-2xl font-bold">{`${risk.risk_percent}% estimated risk (BMI ${risk.bmi})`}</p>
               <p>{risk.flagged ? "Higher than usual. Consider a blood sugar test." : "Below the flag level."}</p>
               {risk.what_if.length > 0 && (
                 <>

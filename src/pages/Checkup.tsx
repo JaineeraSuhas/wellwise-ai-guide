@@ -62,7 +62,7 @@ const Checkup = () => {
     if (temp !== null) {
       const unit = form.get("unit") === "C" ? "C" : "F";
       const [low, high] = unit === "C" ? [30, 45] : [86, 113];
-      if (temp < low || temp > high) return setError(`Temperature in °${unit} should be between ${low} and ${high}.`);
+      if (temp < low || temp > high) return setError(`Temperature should be between ${low} and ${high}.`);
       found.push(temperature(temp, unit));
     }
     if (signs.length) found.push(warning);
@@ -154,7 +154,7 @@ const Checkup = () => {
               <ul className="list-disc pl-5 pt-1">{h.results.map((r) => <li key={r.name}>{r.name}: {r.value}</li>)}</ul>
             </details>
           ))}
-          <Button variant="ghost" size="sm" className="mt-2 print:hidden" onClick={() => window.confirm("Delete your checkup history?") && setHistory([])}>Delete history</Button>
+          <Button variant="ghost" size="sm" className="mt-2 print:hidden" onClick={() => window.confirm(t("Delete your checkup history?")) && setHistory([])}>Delete history</Button>
         </Card>
       )}
 

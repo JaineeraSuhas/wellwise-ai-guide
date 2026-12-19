@@ -33,9 +33,9 @@ const Bmi = () => {
         {result && (
           <Card className="space-y-2 p-6">
             <p className="text-3xl font-bold">BMI {result.value}</p>
-            <p><strong>{result.asian}</strong> by the cut-offs used for Indians (overweight from 23, obese from 25).</p>
-            <p className="text-muted-foreground">By the WHO international cut-offs (25 and 30): {result.who}.</p>
-            <p>A healthy weight for your height is about <strong>{result.healthyKg[0]} to {result.healthyKg[1]} kg</strong>.</p>
+            <p>For Indians (overweight from 23, obese from 25): <strong>{result.asian}</strong></p>
+            <p className="text-muted-foreground">WHO international cut-offs (25 and 30): <span>{result.who}</span></p>
+            <p>{`A healthy weight for your height is about ${result.healthyKg[0]} to ${result.healthyKg[1]} kg.`}</p>
           </Card>
         )}
         {shape && (

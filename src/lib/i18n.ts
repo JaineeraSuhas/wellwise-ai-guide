@@ -1,12 +1,9 @@
-// Menus, headings and main buttons in Hindi and Kannada. Detailed health advice is still in English.
-import { useSyncExternalStore } from "react";
-
+// The chosen language, and hand-checked words. The rest of the text is in translations.json.
 export type Language = "en" | "hi" | "kn";
 
 export const SPEECH: Record<Language, string> = { en: "en-IN", hi: "hi-IN", kn: "kn-IN" };
 
 const KEY = "healthfit.language";
-const listeners = new Set<() => void>();
 
 function read(): Language {
   try {
@@ -18,18 +15,19 @@ function read(): Language {
   }
 }
 
-let current = read();
+const current = read();
 if (typeof document !== "undefined") document.documentElement.lang = current;
 
 export function setLanguage(next: Language) {
-  current = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    // the choice still applies until the page closes
+    // without storage the link parameter below still carries the choice
   }
-  document.documentElement.lang = next;
-  listeners.forEach((notify) => notify());
+  // reload, so that every piece of text is drawn again in the new language
+  const url = new URL(location.href);
+  url.searchParams.set("lang", next);
+  location.replace(url.toString());
 }
 
 // English text is the key; [Hindi, Kannada]
@@ -104,12 +102,5 @@ export const translate = (language: Language, text: string) =>
   language === "en" ? text : (WORDS[text]?.[language === "hi" ? 0 : 1] ?? text);
 
 export function useLanguage() {
-  const language = useSyncExternalStore(
-    (notify) => {
-      listeners.add(notify);
-      return () => listeners.delete(notify);
-    },
-    () => current,
-  );
-  return { language, t: (text: string) => translate(language, text) };
+  return { language: current, t: (text: string) => translate(current, text) };
 }

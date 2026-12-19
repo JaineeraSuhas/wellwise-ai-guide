@@ -102,7 +102,7 @@ const Tracker = () => {
       {items.length > 0 && (
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => download("healthfit-data.json", JSON.stringify(items, null, 2), "application/json")}>Export my data</Button>
-          <Button variant="ghost" onClick={() => window.confirm("Delete everything saved in the tracker?") && setItems([])}>Delete all</Button>
+          <Button variant="ghost" onClick={() => window.confirm(t("Delete everything saved in the tracker?")) && setItems([])}>Delete all</Button>
         </div>
       )}
     </Page>
