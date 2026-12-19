@@ -22,7 +22,7 @@ const Hero = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-card/80 backdrop-blur-sm rounded-full px-4 py-2 mb-6 border border-primary/20 shadow-sm">
             <Shield className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium">Verified Medical Sources • RAG AI</span>
+            <span className="text-sm font-medium">AI health information • Not a diagnosis</span>
           </div>
           
           {/* Main heading */}
@@ -33,7 +33,7 @@ const Hero = () => {
           </h1>
           
           <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto leading-relaxed">
-            Get instant, medically-accurate answers to your health questions. 
+            Ask health questions and keep your records in one place. 
             Voice-powered, multilingual, and always here to help.
           </p>
           
@@ -48,9 +48,13 @@ const Hero = () => {
                 Start Chatting Now
               </Button>
             </Link>
+            <Button asChild size="lg" variant="outline" className="px-8 py-6 text-lg rounded-2xl border-2 hover:bg-secondary">
+              <Link to="/check">Free Health Check</Link>
+            </Button>
             <Button 
               size="lg" 
               variant="outline" 
+              onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })}
               className="px-8 py-6 text-lg rounded-2xl border-2 hover:bg-secondary"
             >
               Learn More
@@ -61,7 +65,7 @@ const Hero = () => {
           <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Heart className="w-4 h-4 text-accent" />
-              <span>Evidence-Based</span>
+              <span>Safety-first</span>
             </div>
             <div className="flex items-center gap-2">
               <Shield className="w-4 h-4 text-primary" />

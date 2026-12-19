@@ -19,11 +19,15 @@ import { toast } from "sonner";
 interface HealthImage {
   id: string;
   image_url: string;
+  path: string;
   image_type: string | null;
   notes: string | null;
   analysis_result: any;
   created_at: string;
 }
+
+// Older rows hold a full URL; newer ones hold the storage path.
+const storagePath = (value: string) => value.split("/health-images/").pop() as string;
 
 const HealthImages = ({ userId }: { userId: string }) => {
   const { t } = useTranslation();
@@ -50,12 +54,25 @@ const HealthImages = ({ userId }: { userId: string }) => {
       return;
     }
 
-    setImages(data || []);
+    // The bucket is private, so each picture needs a short-lived signed link.
+    const rows = await Promise.all(
+      (data || []).map(async (row) => {
+        const { data: signed } = await supabase.storage
+          .from("health-images")
+          .createSignedUrl(storagePath(row.image_url), 3600);
+        return { ...row, path: storagePath(row.image_url), image_url: signed?.signedUrl ?? "" };
+      }),
+    );
+    setImages(rows);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      toast.error("Choose an image under 5 MB");
+      return;
+    }
 
     setUploading(true);
 
@@ -69,15 +86,11 @@ const HealthImages = ({ userId }: { userId: string }) => {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from("health-images")
-        .getPublicUrl(fileName);
-
       const { data: insertData, error: dbError } = await supabase
         .from("health_images")
         .insert({
           user_id: userId,
-          image_url: publicUrl,
+          image_url: fileName,
           image_type: imageType,
           notes: notes,
         })
@@ -94,7 +107,7 @@ const HealthImages = ({ userId }: { userId: string }) => {
       
       // Analyze the image
       if (insertData) {
-        analyzeImage(insertData.id, publicUrl, imageType);
+        analyzeImage(insertData.id, fileName, imageType);
       }
     } catch (error: any) {
       toast.error("Failed to upload image");
@@ -104,19 +117,20 @@ const HealthImages = ({ userId }: { userId: string }) => {
     }
   };
 
-  const analyzeImage = async (imageId: string, imageUrl: string, imageType: string) => {
+  const analyzeImage = async (imageId: string, path: string, imageType: string) => {
     setAnalyzing(imageId);
     try {
       const { data, error } = await supabase.functions.invoke('image-analysis', {
-        body: { imageUrl, imageType }
+        body: { path, imageType }
       });
 
       if (error) throw error;
 
-      await supabase
+      const { error: saveError } = await supabase
         .from('health_images')
         .update({ analysis_result: { analysis: data.analysis } })
         .eq('id', imageId);
+      if (saveError) throw saveError;
 
       toast.success(t('analysis') + ' complete');
       loadImages();
@@ -218,7 +232,7 @@ const HealthImages = ({ userId }: { userId: string }) => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => analyzeImage(image.id, image.image_url, image.image_type || 'unknown')}
+                    onClick={() => analyzeImage(image.id, image.path, image.image_type || 'unknown')}
                     className="w-full mt-2"
                   >
                     <Sparkles className="w-4 h-4 mr-2" />

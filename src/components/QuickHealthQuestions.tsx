@@ -55,7 +55,7 @@ const QuickHealthQuestions = () => {
             Quick Health Questions
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Get instant, evidence-based answers from our AI health assistant
+            General information from our AI health assistant
           </p>
         </div>
         

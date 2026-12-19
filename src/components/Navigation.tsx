@@ -12,26 +12,13 @@ const Navigation = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center group-hover:scale-110 transition-transform">
               <Heart className="w-6 h-6 text-white" />
             </div>
-            <span className="text-xl font-bold">SUKUTAi
-
-
-
-          </span>
+            <span className="text-xl font-bold">HealthFit AI</span>
           </div>
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
-            <a href="#" className="text-foreground hover:text-primary transition-colors">
-              Home
-            </a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">
-              Chat
-            </a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">
-              Health Services
-            </a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">
-              Resources
+            <a href="#features" className="text-foreground hover:text-primary transition-colors">
+              Features
             </a>
           </div>
           
@@ -53,20 +40,11 @@ const Navigation = () => {
         {/* Mobile Menu */}
         {isMenuOpen && <div className="md:hidden py-4 border-t border-border/50 animate-fade-in">
             <div className="flex flex-col gap-4">
-              <a href="#" className="text-foreground hover:text-primary transition-colors">
-                Home
+              <a href="#features" className="text-foreground hover:text-primary transition-colors">
+                Features
               </a>
-              <a href="#" className="text-foreground hover:text-primary transition-colors">
-                Chat
-              </a>
-              <a href="#" className="text-foreground hover:text-primary transition-colors">
-                Health Services
-              </a>
-              <a href="#" className="text-foreground hover:text-primary transition-colors">
-                Resources
-              </a>
-              <Button className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl w-full">
-                Get Started
+              <Button asChild className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl w-full">
+                <Link to="/auth">Get Started</Link>
               </Button>
             </div>
           </div>}

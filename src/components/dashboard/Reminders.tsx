@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ const Reminders = ({ userId }: RemindersProps) => {
   const [title, setTitle] = useState('');
   const [reminderDate, setReminderDate] = useState<Date>();
   const [reminderTime, setReminderTime] = useState('12:00');
+  const lastCheck = useRef(new Date(Date.now() - 60000));
 
   useEffect(() => {
     loadReminders();
@@ -62,8 +63,9 @@ const Reminders = ({ userId }: RemindersProps) => {
       .from('reminders')
       .select('*')
       .eq('user_id', userId)
-      .gte('reminder_date', now.toISOString())
-      .lte('reminder_date', new Date(now.getTime() + 60000).toISOString());
+      .gt('reminder_date', lastCheck.current.toISOString())
+      .lte('reminder_date', now.toISOString());
+    lastCheck.current = now;
 
     if (data && data.length > 0) {
       data.forEach((reminder) => {

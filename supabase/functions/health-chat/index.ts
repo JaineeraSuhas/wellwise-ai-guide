@@ -1,78 +1,53 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { askGemini, corsHeaders, reply, SAFETY, signedInUser } from "../_shared/ai.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+// WHO passages from the Python service (ml/). Chat still works if it is not configured.
+async function passages(question: string) {
+  const api = Deno.env.get("RAG_API_URL");
+  if (!api) return "";
   try {
-    const { message } = await req.json();
-    
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
-    }
-
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await fetch(`${api}/api/ask`, {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          {
-            role: "system",
-            content: `You are a helpful health assistant. Provide accurate, evidence-based health information. 
-            Always remind users to consult healthcare professionals for medical advice. 
-            Be empathetic, clear, and concise. If asked about symptoms, suggest possible causes but emphasize 
-            the importance of professional medical evaluation. Never diagnose or prescribe medication.`
-          },
-          {
-            role: "user",
-            content: message
-          }
-        ],
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question.slice(0, 500) }),
+      signal: AbortSignal.timeout(8000),
     });
+    const { sources } = await res.json();
+    if (!sources?.length) return "";
+    return "\nUse these WHO passages when they are relevant and name the fact sheet you used:\n" +
+      sources.map((s: { topic: string; section: string; text: string }) => `- ${s.topic}, ${s.section}: ${s.text}`).join("\n");
+  } catch (error) {
+    console.error("RAG service unavailable", error);
+    return "";
+  }
+}
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "Payment required. Please add credits to your workspace." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
-      throw new Error("AI gateway error");
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  try {
+    const session = await signedInUser(req);
+    if (!session) return reply({ error: "Please sign in." }, 401);
+
+    const { message, language } = await req.json();
+    if (typeof message !== "string" || !message.trim() || message.length > 2000) {
+      return reply({ error: "Send a message of up to 2000 characters." }, 400);
     }
 
-    const data = await response.json();
-    const aiResponse = data.choices[0].message.content;
+    // Recent turns give follow-up questions their context. The app saves the new message first.
+    const { data: rows } = await session.client
+      .from("chat_messages")
+      .select("role, content")
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const history = (rows ?? []).reverse();
+    if (history.at(-1)?.content !== message) history.push({ role: "user", content: message });
 
-    return new Response(
-      JSON.stringify({ response: aiResponse }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    const system = `You are HealthFit AI, a clear and kind health assistant. Keep answers short. ${SAFETY} ` +
+      `Reply in the language with code "${["en", "es", "fr"].includes(language) ? language : "en"}".`;
+    const sources = await passages(message);
+    return reply({ response: await askGemini([{ role: "system", content: system + sources }, ...history]) });
   } catch (error) {
-    console.error("Error:", error);
-    const errorMessage = error instanceof Error ? error.message : "Internal server error";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    console.error(error);
+    return reply({ error: error instanceof Error ? error.message : "Something went wrong." }, 500);
   }
 });

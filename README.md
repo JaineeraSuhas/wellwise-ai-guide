@@ -1,73 +1,57 @@
-# Welcome to your Lovable project
+# HealthFit AI
 
-## Project info
+A health assistant web app: chat by text or voice, photo descriptions, health records, vaccination dates and reminders.
 
-**URL**: https://lovable.dev/projects/9da1d0d5-9906-4cd1-9479-4a193dba367a
+It gives general information and is not a medical device or a diagnosis.
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+React, TypeScript, Vite, Tailwind CSS, Supabase (auth, PostgreSQL with row-level security, storage, edge functions) the Gemini API, and a Python service (PyTorch, scikit-learn, Flask).
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/9da1d0d5-9906-4cd1-9479-4a193dba367a) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Run the Health Check (no accounts needed)
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+cd ml
+pip install -r requirements.txt
+python app.py
 ```
 
-**Edit a file directly in GitHub**
+In a second terminal run `npm install` and `npm run dev`, then open http://localhost:8080/check.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Set `GEMINI_API_KEY` before `python app.py` to get a written answer above the WHO passages.
 
-**Use GitHub Codespaces**
+## Model and retrieval results
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+| Measure | Value |
+|---|---|
+| Neural network ROC-AUC (38,052 held-out rows) | 0.828 |
+| Logistic regression ROC-AUC, same rows | 0.820 |
+| Recall / precision at the chosen threshold | 0.59 / 0.38 |
+| WHO passages indexed | 192 |
+| Right fact sheet first / in the top 3 (15 hand-written questions) | 0.67 / 1.00 |
 
-## What technologies are used for this project?
+To retrain: `pip install -r requirements-train.txt`, save the [CDC Diabetes Health Indicators](https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators) CSV as `ml/data/diabetes.csv`, then `python train.py && python evaluate.py`. Refresh the sources with `python scripts/fetch_sources.py`.
 
-This project is built with:
+WHO text in `ml/knowledge` is used under CC BY-NC-SA 3.0 IGO (non-commercial).
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Accounts, chat and records (Supabase)
 
-## How can I deploy this project?
+1. Create a Supabase project.
+2. Copy `.env.example` to `.env` and fill it in.
+3. Set up the backend:
 
-Simply open [Lovable](https://lovable.dev/projects/9da1d0d5-9906-4cd1-9479-4a193dba367a) and click on Share -> Publish.
+```sh
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
+npx supabase secrets set GEMINI_API_KEY=<your-key>
+npx supabase secrets set RAG_API_URL=<url-of-the-deployed-python-service>
+npx supabase functions deploy health-chat
+npx supabase functions deploy image-analysis
+```
 
-## Can I connect a custom domain to my Lovable project?
+## Limits
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Reminders show only while the Reminders tab is open.
+- The risk model learned from a 2015 US survey and has not been validated for India.
+- Photo descriptions come from a general AI model and can be wrong.

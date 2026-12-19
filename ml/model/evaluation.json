@@ -1,0 +1,8 @@
+{
+  "passages": 192,
+  "questions": 15,
+  "retrieval_top1": 0.667,
+  "retrieval_top3": 1.0,
+  "assess_median_ms": 0.43,
+  "ask_median_ms_without_llm": 1.5
+}

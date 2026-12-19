@@ -1,9 +1,8 @@
 import { Card } from "@/components/ui/card";
-import { Mic, Image, Calendar, MapPin, Globe, Shield } from "lucide-react";
+import { Mic, Image, Calendar, Globe, Shield } from "lucide-react";
 import featureVoice from "@/assets/feature-voice.jpg";
 import featureImage from "@/assets/feature-image.jpg";
 import featureCalendar from "@/assets/feature-calendar.jpg";
-import featureMap from "@/assets/feature-map.jpg";
 
 const features = [
   {
@@ -21,39 +20,33 @@ const features = [
   {
     icon: Calendar,
     title: "Vaccination Reminders",
-    description: "Never miss a shot - smart scheduling for you and your family",
+    description: "Never miss a shot - keep your due dates in one list",
     image: featureCalendar,
-  },
-  {
-    icon: MapPin,
-    title: "Find Healthcare",
-    description: "Locate nearby clinics, specialists, and emergency services instantly",
-    image: featureMap,
   },
   {
     icon: Globe,
     title: "Multilingual Support",
-    description: "Get help in your preferred language with accurate translations",
+    description: "Chat in English, Spanish or French",
     image: featureVoice,
   },
   {
     icon: Shield,
     title: "Privacy First",
-    description: "Your health data is encrypted and protected - always confidential",
+    description: "Each account can only read its own data",
     image: featureImage,
   },
 ];
 
 const Features = () => {
   return (
-    <section className="py-20 px-4 bg-muted/30">
+    <section id="features" className="py-20 px-4 bg-muted/30">
       <div className="container mx-auto">
         <div className="text-center mb-12 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
             Everything You Need for Better Health
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Comprehensive health support powered by AI, backed by medical evidence
+            Simple health tools with an AI assistant
           </p>
         </div>
         

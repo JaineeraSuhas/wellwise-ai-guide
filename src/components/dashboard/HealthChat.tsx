@@ -14,7 +14,7 @@ interface Message {
 }
 
 const HealthChat = ({ userId }: { userId: string }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,86 +29,79 @@ const HealthChat = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     loadMessages();
-    
-    // Initialize speech recognition
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = true;
-      recognitionRef.current.interimResults = true;
-      recognitionRef.current.lang = 'en-US';
-      
-      recognitionRef.current.onresult = (event: any) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
-        
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript + ' ';
-          } else {
-            interimTranscript += transcript;
-          }
-        }
-        
-        // Stop AI if user starts speaking
-        if ((finalTranscript || interimTranscript) && isSpeaking) {
-          stopSpeaking();
-        }
-        
-        if (finalTranscript) {
-          currentTranscriptRef.current += finalTranscript;
-          setInput(currentTranscriptRef.current.trim());
-          
-          // Clear any existing timeout
-          if (autoSendTimeoutRef.current) {
-            clearTimeout(autoSendTimeoutRef.current);
-          }
-          
-          // Auto-send after 1.5 seconds of silence in continuous mode
-          if (continuousMode) {
-            autoSendTimeoutRef.current = setTimeout(() => {
-              if (currentTranscriptRef.current.trim()) {
-                sendMessageFromVoice(currentTranscriptRef.current.trim());
-                currentTranscriptRef.current = '';
-              }
-            }, 1500);
-          }
-        } else if (interimTranscript) {
-          setInput(currentTranscriptRef.current + interimTranscript);
-        }
-      };
-      
-      recognitionRef.current.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
-        if (event.error !== 'no-speech' && event.error !== 'aborted') {
-          toast.error(t('voiceRecognitionError'));
-        }
-      };
-      
-      recognitionRef.current.onend = () => {
-        if (continuousMode && isRecording) {
-          // Restart recognition in continuous mode
-          try {
-            recognitionRef.current?.start();
-          } catch (e) {
-            console.error('Failed to restart recognition:', e);
-          }
-        } else {
-          setIsRecording(false);
-        }
-      };
+  }, [userId]);
+
+  // The recogniser is created once; its handlers read the latest values through these refs.
+  const continuousRef = useRef(false);
+  const speakingRef = useRef(false);
+  const sendRef = useRef<(text: string) => void>(() => {});
+  continuousRef.current = continuousMode;
+  sendRef.current = (text) => void sendMessageFromVoice(text);
+
+  const startListening = () => {
+    try {
+      recognitionRef.current?.start();
+      setIsRecording(true);
+    } catch {
+      // already listening
     }
-    
-    // Initialize speech synthesis
-    synthRef.current = window.speechSynthesis;
-    
-    return () => {
-      if (autoSendTimeoutRef.current) {
-        clearTimeout(autoSendTimeoutRef.current);
+  };
+
+  useEffect(() => {
+    synthRef.current = window.speechSynthesis ?? null;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event: any) => {
+      let interim = "";
+      let final = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) final += transcript + " ";
+        else interim += transcript;
+      }
+      currentTranscriptRef.current += final;
+      setInput((currentTranscriptRef.current + interim).trim());
+
+      // In continuous mode, send after 1.5 seconds of silence.
+      if (autoSendTimeoutRef.current) clearTimeout(autoSendTimeoutRef.current);
+      if (continuousRef.current) {
+        autoSendTimeoutRef.current = setTimeout(() => {
+          const text = currentTranscriptRef.current.trim();
+          currentTranscriptRef.current = "";
+          if (text) {
+            setInput("");
+            sendRef.current(text);
+          }
+        }, 1500);
       }
     };
-  }, [userId, continuousMode, isRecording, isSpeaking]);
+    recognition.onerror = (event: any) => {
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      continuousRef.current = false;
+      setContinuousMode(false);
+      toast.error(t("voiceRecognitionError"));
+    };
+    recognition.onend = () => {
+      if (continuousRef.current && !speakingRef.current) startListening();
+      else setIsRecording(false);
+    };
+    recognitionRef.current = recognition;
+
+    return () => {
+      recognition.onend = null;
+      recognition.abort();
+      synthRef.current?.cancel();
+      if (autoSendTimeoutRef.current) clearTimeout(autoSendTimeoutRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (recognitionRef.current) recognitionRef.current.lang = i18n.language;
+  }, [i18n.language]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -170,7 +163,7 @@ const HealthChat = ({ userId }: { userId: string }) => {
     try {
       // Call AI edge function
       const { data, error } = await supabase.functions.invoke("health-chat", {
-        body: { message: userMessage },
+        body: { message: userMessage, language: i18n.language },
       });
 
       if (error) throw error;
@@ -190,7 +183,7 @@ const HealthChat = ({ userId }: { userId: string }) => {
       ]);
       
       // Speak the response in continuous mode
-      if (continuousMode) {
+      if (continuousRef.current) {
         speakText(assistantMessage);
       }
     } catch (error: any) {
@@ -272,11 +265,20 @@ const HealthChat = ({ userId }: { userId: string }) => {
     // Cancel any ongoing speech
     synthRef.current.cancel();
     
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+    utterance.lang = i18n.language;
+    // Stop the microphone while the reply is read aloud, so it does not hear itself.
+    speakingRef.current = true;
+    recognitionRef.current?.abort();
+    const finished = () => {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      if (continuousRef.current) startListening();
+    };
     utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    
+    utterance.onend = finished;
+    utterance.onerror = finished;
+
     synthRef.current.speak(utterance);
   };
 

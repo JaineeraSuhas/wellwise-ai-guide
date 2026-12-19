@@ -1,7 +1,7 @@
-project_id = "cicnifjzzilzfbbsmqqh"
+project_id = "your-project-ref"
 
 [functions.health-chat]
-verify_jwt = false
+verify_jwt = true
 
 [functions.image-analysis]
-verify_jwt = false
+verify_jwt = true

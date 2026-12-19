@@ -1,73 +1,38 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
+import { askGemini, corsHeaders, reply, SAFETY, signedInUser } from "../_shared/ai.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { imageUrl, imageType } = await req.json();
+    const session = await signedInUser(req);
+    if (!session) return reply({ error: "Please sign in." }, 401);
 
-    const response = await fetch('https://lovable.app/api/ai/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: `You are a medical imaging assistant. Analyze this ${imageType} image and provide:
-1. A clear description of what you observe
-2. Any notable features or patterns
-3. General health observations (Note: This is not a medical diagnosis)
-4. Recommendations for follow-up if needed
-
-Important: Always remind users that this analysis is informational only and they should consult healthcare professionals for medical advice.`
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: imageUrl
-                }
-              }
-            ]
-          }
-        ]
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to analyze image');
+    const { path, imageType } = await req.json();
+    if (typeof path !== "string" || !path.startsWith(`${session.user.id}/`) || path.includes("..")) {
+      return reply({ error: "Unknown image." }, 400);
     }
 
-    const data = await response.json();
-    const analysisText = data.choices[0].message.content;
+    const { data: file, error } = await session.client.storage.from("health-images").download(path);
+    if (error || !file) return reply({ error: "Unknown image." }, 404);
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      return reply({ error: "Use an image under 5 MB." }, 400);
+    }
 
-    return new Response(
-      JSON.stringify({ analysis: analysisText }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200 
-      }
-    );
+    const url = `data:${file.type};base64,${encodeBase64(new Uint8Array(await file.arrayBuffer()))}`;
+    const kind = String(imageType ?? "").slice(0, 60) || "health";
+    const analysis = await askGemini([
+      { role: "system", content: SAFETY },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `The user labels this photo "${kind}". Describe what is visible, what to watch for, and whether to see a doctor. Say clearly if the photo is too unclear to judge.` },
+          { type: "image_url", image_url: { url } },
+        ],
+      },
+    ]);
+    return reply({ analysis });
   } catch (error) {
-    console.error('Error:', error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500 
-      }
-    );
+    console.error(error);
+    return reply({ error: error instanceof Error ? error.message : "Something went wrong." }, 500);
   }
 });
