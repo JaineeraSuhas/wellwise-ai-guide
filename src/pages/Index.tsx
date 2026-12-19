@@ -17,7 +17,7 @@ const GROUPS = [
   },
   {
     title: "Get answers",
-    colour: "bg-pink-500",
+    colour: "bg-[#ea4335]",
     tools: [
       ["/chat", "Ask a question", "Type or speak. Answers come with WHO sources.", "Ask now"],
       ["/scan", "Scan a photo", "Show a rash or small wound and get a description.", "Add a photo"],
@@ -25,7 +25,7 @@ const GROUPS = [
   },
   {
     title: "Stay safe",
-    colour: "bg-emerald-500",
+    colour: "bg-[#34a853]",
     tools: [
       ["/first-aid", "First aid", "What to do in an emergency, step by step.", "See the steps"],
       ["/hospitals", "Find a hospital", "Open maps to find care near you.", "Open maps"],
@@ -61,7 +61,7 @@ const Index = () => {
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.tools.map(([to, name, text, action]) => (
-              <Link key={to} to={to} className="group flex min-h-44 flex-col rounded-lg border bg-card p-5 transition-colors hover:border-brand hover:bg-accent focus-visible:border-brand">
+              <Link key={to} to={to} className="group flex min-h-44 flex-col rounded-lg border bg-card p-5 transition-colors transition-shadow hover:border-brand hover:shadow-md focus-visible:border-brand">
                 <span className="headline text-3xl">{t(name)}</span>
                 <span className="pt-2 text-muted-foreground">{t(text)}</span>
                 <span className="mt-auto pt-4 font-semibold text-brand">

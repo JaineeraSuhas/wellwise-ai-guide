@@ -6,32 +6,32 @@
 All colors MUST be HSL.
 */
 
-/* Light and calm: white, soft blue, pill buttons. Colours are HSL. */
+/* Light: white, Google-style blue, outlined cards, pill buttons. Colours are HSL. */
 @layer base {
   :root {
     color-scheme: light;
     --background: 0 0% 100%;
-    --foreground: 0 0% 12%;
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 12%;
+    --foreground: 225 6% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 225 6% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 12%;
-    --primary: 0 0% 12%;
+    --popover-foreground: 225 6% 13%;
+    --primary: 214 82% 46%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 0 0% 24%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 12%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 38%;
-    --accent: 220 80% 95%;
+    --primary-hover: 214 82% 39%;
+    --secondary: 214 80% 95%;
+    --secondary-foreground: 214 82% 36%;
+    --muted: 210 17% 96%;
+    --muted-foreground: 213 5% 39%;
+    --accent: 214 80% 97%;
     --accent-foreground: 0 0% 12%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 91%;
-    --input: 0 0% 86%;
-    --ring: 230 66% 60%;
+    --border: 220 9% 87%;
+    --input: 220 9% 80%;
+    --ring: 214 82% 51%;
     --radius: 1rem;
-    --brand: 230 66% 55%;
+    --brand: 214 82% 46%;
   }
 }
 

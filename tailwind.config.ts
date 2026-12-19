@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Figtree", "system-ui", "sans-serif"],
-        mono: ["DM Mono", "ui-monospace", "monospace"],
-        display: ["Newsreader", "Georgia", "serif"],
+        sans: ["Google Sans", "system-ui", "sans-serif"],
+        mono: ["Google Sans Code", "ui-monospace", "monospace"],
+        display: ["Google Sans", "system-ui", "sans-serif"],
       },
       colors: {
         brand: "hsl(var(--brand))",

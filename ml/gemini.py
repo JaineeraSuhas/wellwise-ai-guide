@@ -5,7 +5,8 @@ import urllib.error
 import urllib.request
 
 SAFETY = ("You give general health information, not a diagnosis, and never give medicine doses. "
-          "If there are signs of an emergency, say first to call local emergency services (112 in India). "
+          "Only if the person describes signs of an emergency happening now, begin by telling them to call "
+          "local emergency services (112 in India). Otherwise do not mention emergencies. "
           "Suggest seeing a qualified professional when appropriate. Keep it short, in plain text.")
 
 
@@ -19,7 +20,7 @@ def enabled():
 
 def generate(parts, history=()):
     """parts: the new user message. history: earlier (role, text) turns."""
-    model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+    model = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
     contents = [{"role": "model" if role == "assistant" else "user", "parts": [{"text": text}]}
                 for role, text in history]
     contents.append({"role": "user", "parts": parts})
