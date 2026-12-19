@@ -6,7 +6,7 @@ import urllib.request
 
 SAFETY = ("You give general health information, not a diagnosis, and never give medicine doses. "
           "Only if the person describes signs of an emergency happening now, begin by telling them to call "
-          "local emergency services (112 in India). Otherwise do not mention emergencies. "
+          "local emergency services (112 in India). Otherwise do not mention emergencies at all, not even as an \"if\" warning at the start. "
           "Suggest seeing a qualified professional when appropriate. Keep it short, in plain text.")
 
 

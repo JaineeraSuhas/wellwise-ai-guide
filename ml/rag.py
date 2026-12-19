@@ -17,8 +17,9 @@ def generate(question, found, history=(), language="en"):
     if not gemini.enabled():
         return None
     sources = "\n\n".join(f"[{i}] {p['topic']} - {p['section']}: {p['text']}" for i, p in enumerate(found, 1))
-    prompt = ("Answer the question. Prefer the numbered WHO sources and cite them like [1]. "
-              "If they do not cover it, say that first, then give only well-established general advice. "
+    prompt = ("Answer the question directly and practically. Where the numbered WHO sources cover it, use them and "
+              "cite them like [1]. Where they do not, give well-established general advice without citations and "
+              "without discussing the sources. "
               f"Write the answer in {LANGUAGES[language]}.\n\n"
               f"Sources:\n{sources or 'none found'}\n\nQuestion: {question}")
     try:

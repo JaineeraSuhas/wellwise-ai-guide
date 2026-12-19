@@ -18,6 +18,7 @@ const Chat = () => {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState(params.get("q") ?? "");
   const [busy, setBusy] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const { language } = useLanguage();
@@ -37,21 +38,39 @@ const Chat = () => {
   }, [turns]);
 
   const ask = async (question: string, byVoice = false) => {
-    if (question.trim().length < 3 || busy) return;
+    const asked = question.trim();
+    if (!asked || busy) return;
+    // never ignore a message silently: greetings and very short texts get a reply here
+    const greeting = /^(hi+|hii+|hello+|hey+|namaste|namaskara)[\s!.?]*$/i.test(asked);
+    if (greeting || asked.length < 3) {
+      const reply = greeting ? "Hello! Ask me a health question, for example: What are the symptoms of dengue?" : "Please type a full question.";
+      setTurns((all) => [...all, { role: "user", text: asked }, { role: "assistant", text: reply }]);
+      setInput("");
+      return;
+    }
     const history = turns.map((t) => ({ role: t.role, text: t.text }));
     setTurns((all) => [...all, { role: "user", text: question }]);
     setInput("");
     setError("");
     setBusy(true);
+    const slow = setTimeout(() => setWaking(true), 6000);
     try {
       const data = await api<{ urgent: string | null; answer: string | null; sources: Source[] }>("/api/ask", { question, history, language });
-      const text = data.answer ?? (data.sources.length ? "Here is what the WHO fact sheets say:" : "I found no matching fact sheet. Please ask a health professional.");
+      const fallback = data.sources.length
+        ? (ai ? "The AI is busy right now, so here is what the WHO fact sheets say:" : "Here is what the WHO fact sheets say:")
+        : "I found no matching fact sheet. Please try again or ask a health professional.";
+      const text = data.answer ?? fallback;
       const spoken = data.answer ?? data.sources[0]?.text ?? text;
+      // sources are listed only when the answer actually cites them
+      const sources = data.answer && !/\[\d/.test(data.answer) ? [] : data.sources;
       if (byVoice) speak(spoken);
-      setTurns((all) => [...all, { role: "assistant", text, spoken, urgent: data.urgent, sources: data.sources }]);
+      setTurns((all) => [...all, { role: "assistant", text, spoken, urgent: data.urgent, sources }]);
     } catch (e) {
-      setError((e as Error).message);
+      setError(`${(e as Error).message} Press send to try again.`);
+      setInput(asked);
     } finally {
+      clearTimeout(slow);
+      setWaking(false);
       setBusy(false);
     }
   };
@@ -107,7 +126,7 @@ const Chat = () => {
               )}
             </div>
           ))}
-          {busy && <p className="text-muted-foreground">Searching…</p>}
+          {busy && <p className="text-muted-foreground">{waking ? "Waking the free server. This can take up to a minute…" : "Searching…"}</p>}
           <div ref={end} />
         </div>
         {error && <p className="text-destructive">{error}</p>}
