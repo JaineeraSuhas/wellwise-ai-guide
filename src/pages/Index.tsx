@@ -17,7 +17,7 @@ const GROUPS = [
   },
   {
     title: "Get answers",
-    colour: "bg-[#ea4335]",
+    colour: "bg-brand",
     tools: [
       ["/chat", "Ask a question", "Type or speak. Answers come with WHO sources.", "Ask now"],
       ["/scan", "Scan a photo", "Show a rash or small wound and get a description.", "Add a photo"],
@@ -25,7 +25,7 @@ const GROUPS = [
   },
   {
     title: "Stay safe",
-    colour: "bg-[#34a853]",
+    colour: "bg-brand",
     tools: [
       ["/first-aid", "First aid", "What to do in an emergency, step by step.", "See the steps"],
       ["/hospitals", "Find a hospital", "Open maps to find care near you.", "Open maps"],
