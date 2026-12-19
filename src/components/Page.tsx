@@ -21,9 +21,7 @@ export const Header = () => {
     <div className="mx-auto max-w-5xl px-4">
       <div className="flex items-center justify-between gap-3 py-3">
         <Link to="/" className="flex items-center gap-2 font-medium">
-          <span aria-hidden className="flex gap-0.5">
-            {["#4285f4", "#ea4335", "#fbbc04", "#34a853"].map((colour) => <span key={colour} className="h-2 w-2 rounded-full" style={{ background: colour }} />)}
-          </span> HealthFit AI
+          <span aria-hidden className="h-3 w-3 rounded-full bg-brand" /> HealthFit AI
         </Link>
         <div className="flex items-center gap-2">
           <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} aria-label={t("Language")} className="h-9 rounded-full border border-input bg-background px-2 text-sm">
