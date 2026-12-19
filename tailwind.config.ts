@@ -13,7 +13,13 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Figtree", "system-ui", "sans-serif"],
+        mono: ["DM Mono", "ui-monospace", "monospace"],
+        display: ["Newsreader", "Georgia", "serif"],
+      },
       colors: {
+        brand: "hsl(var(--brand))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

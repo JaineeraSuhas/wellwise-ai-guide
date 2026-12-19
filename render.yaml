@@ -1,13 +1,9 @@
 services:
   - type: web
-    name: healthfit-api
-    runtime: python
+    name: healthfit-ai
+    runtime: docker
     plan: free
-    rootDir: ml
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    healthCheckPath: /api/health
     envVars:
-      - key: ALLOWED_ORIGIN
-        sync: false
       - key: GEMINI_API_KEY
         sync: false

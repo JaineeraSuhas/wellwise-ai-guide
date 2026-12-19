@@ -16,35 +16,47 @@ const Navigation = () => {
           </div>
           
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-6">
+            <Link to="/checkup" className="hover:text-primary">Checkup</Link>
+            <Link to="/bmi" className="hover:text-primary">BMI</Link>
+            <Link to="/first-aid" className="hover:text-primary">First aid</Link>
+            <Link to="/chat" className="hover:text-primary">Ask</Link>
+            <Link to="/scan" className="hover:text-primary">Photo scan</Link>
+            <Link to="/tracker" className="hover:text-primary">Tracker</Link>
             <a href="#features" className="text-foreground hover:text-primary transition-colors">
               Features
             </a>
           </div>
           
           {/* CTA Button */}
-          <div className="hidden md:block">
-            <Link to="/auth">
+          <div className="hidden lg:block">
+            <Link to="/check">
               <Button className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl">
-                Get Started
+                Check My Risk
               </Button>
             </Link>
           </div>
           
           {/* Mobile Menu Button */}
-          <button className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          <button className="lg:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
             <Menu className="w-6 h-6" />
           </button>
         </div>
         
         {/* Mobile Menu */}
-        {isMenuOpen && <div className="md:hidden py-4 border-t border-border/50 animate-fade-in">
+        {isMenuOpen && <div className="lg:hidden py-4 border-t border-border/50 animate-fade-in">
             <div className="flex flex-col gap-4">
+              <Link to="/checkup">Checkup</Link>
+              <Link to="/bmi">BMI</Link>
+              <Link to="/first-aid">First aid</Link>
+              <Link to="/chat">Ask</Link>
+              <Link to="/scan">Photo scan</Link>
+              <Link to="/tracker">Tracker</Link>
               <a href="#features" className="text-foreground hover:text-primary transition-colors">
                 Features
               </a>
               <Button asChild className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl w-full">
-                <Link to="/auth">Get Started</Link>
+                <Link to="/check">Check My Risk</Link>
               </Button>
             </div>
           </div>}

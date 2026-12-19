@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+ml/.env
+ml/data
+**/__pycache__
+.git
+ml/models

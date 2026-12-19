@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import Page from "@/components/Page";
+import ProfileBar from "@/components/ProfileBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
+import { api } from "@/lib/api";
+import { useStored } from "@/lib/storage";
+import { useLanguage } from "@/lib/i18n";
+import { dataKey, isChild, useProfiles } from "@/lib/profiles";
 
 const yesNo: [string, number][] = [["No", 0], ["Yes", 1]];
 const FIELDS: { name: string; label: string; options?: [string, number][] }[] = [
@@ -36,66 +39,30 @@ interface Risk {
   disclaimer: string;
 }
 
-interface Answer {
-  urgent: string | null;
-  answer: string | null;
-  sources: { topic: string; section: string; text: string; url: string }[];
-}
-
-async function send<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  }).catch(() => {
-    throw new Error("Could not reach the health service.");
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-  return data;
-}
-
 const HealthCheck = () => {
+  const { t } = useLanguage();
+  const { current } = useProfiles();
   const [risk, setRisk] = useState<Risk | null>(null);
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [question, setQuestion] = useState("");
   const [riskError, setRiskError] = useState("");
-  const [askError, setAskError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useStored<{ date: string; percent: number }[]>(dataKey("risk", current.id), []);
 
   const assess = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setRiskError("");
     setRisk(null);
+    if (isChild(current)) return setRiskError("This model is for adults only.");
     try {
-      setRisk(await send<Risk>("/api/assess", Object.fromEntries(new FormData(e.currentTarget))));
+      const result = await api<Risk>("/api/assess", Object.fromEntries(new FormData(e.currentTarget)));
+      setRisk(result);
+      setHistory([...history, { date: new Date().toISOString(), percent: result.risk_percent }].slice(-10));
     } catch (error) {
       setRiskError((error as Error).message);
     }
   };
 
-  const ask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAskError("");
-    setAnswer(null);
-    setBusy(true);
-    try {
-      setAnswer(await send<Answer>("/api/ask", { question }));
-    } catch (error) {
-      setAskError((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-10 space-y-8">
-      <div>
-        <Link to="/" className="text-primary hover:underline">← HealthFit AI</Link>
-        <h1 className="text-4xl font-bold mt-2">Health Check</h1>
-        <p className="text-muted-foreground">General information, not a diagnosis.</p>
-      </div>
-
+    <Page title="Diabetes risk check" intro="A model's estimate from your answers. It is not a diagnosis.">
+      <ProfileBar />
       <Card className="p-6">
         <h2 className="text-2xl font-semibold mb-4">Diabetes risk estimate</h2>
         <form onSubmit={assess} className="grid gap-3 sm:grid-cols-2">
@@ -114,7 +81,7 @@ const HealthCheck = () => {
               )}
             </label>
           ))}
-          <Button type="submit" className="sm:col-span-2">Check my risk</Button>
+          <Button type="submit" className="sm:col-span-2">{t("Check my risk")}</Button>
         </form>
         <div aria-live="polite" className="mt-4">
           {riskError && <p className="text-destructive">{riskError}</p>}
@@ -136,29 +103,22 @@ const HealthCheck = () => {
         </div>
       </Card>
 
-      <Card className="p-6">
-        <h2 className="text-2xl font-semibold mb-4">Ask, with WHO sources</h2>
-        <form onSubmit={ask} className="flex gap-2">
-          <Input value={question} onChange={(e) => setQuestion(e.target.value)} minLength={3} maxLength={500} required
-            aria-label="Health question" placeholder="How much salt should I eat?" />
-          <Button type="submit" disabled={busy}>{busy ? "Searching…" : "Ask"}</Button>
-        </form>
-        <div aria-live="polite" className="mt-4 space-y-3">
-          {askError && <p className="text-destructive">{askError}</p>}
-          {answer?.urgent && <p className="font-bold text-destructive">{answer.urgent}</p>}
-          {answer?.answer && <p className="whitespace-pre-wrap">{answer.answer}</p>}
-          {answer && answer.sources.length === 0 && <p>No matching fact sheet was found.</p>}
-          {answer?.sources.map((source, i) => (
-            <div key={i} className="border-l-4 border-primary/40 pl-3">
-              <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
-                [{i + 1}] WHO: {source.topic}, {source.section}
-              </a>
-              <p className="text-sm text-muted-foreground">{source.text}</p>
+      {history.length > 0 && (
+        <Card className="p-6">
+          <h2 className="text-xl font-semibold mb-3">Your last results</h2>
+          {history.map((h) => (
+            <div key={h.date} className="flex items-center gap-3 text-sm">
+              <span className="w-24">{new Date(h.date).toLocaleDateString()}</span>
+              <div className="h-2 flex-1 rounded bg-muted">
+                <div className="h-2 rounded bg-primary" style={{ width: `${h.percent}%` }} />
+              </div>
+              <span className="w-12 text-right">{h.percent}%</span>
             </div>
           ))}
-        </div>
-      </Card>
-    </main>
+          <Button variant="ghost" size="sm" className="mt-2" onClick={() => setHistory([])}>Clear history</Button>
+        </Card>
+      )}
+    </Page>
   );
 };
 

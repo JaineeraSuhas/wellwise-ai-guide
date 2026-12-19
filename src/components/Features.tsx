@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Mic, Image, Calendar, Globe, Shield } from "lucide-react";
+import { Mic, Image, Calendar, Activity, Shield } from "lucide-react";
 import featureVoice from "@/assets/feature-voice.jpg";
 import featureImage from "@/assets/feature-image.jpg";
 import featureCalendar from "@/assets/feature-calendar.jpg";
@@ -8,31 +9,36 @@ const features = [
   {
     icon: Mic,
     title: "Voice & Text Chat",
-    description: "Talk or type - get instant responses with natural conversation flow",
+    to: "/chat",
+    description: "Talk or type, in English, Hindi or Kannada",
     image: featureVoice,
   },
   {
     icon: Image,
     title: "Visual Analysis",
-    description: "Upload photos of rashes, wounds, or symptoms for AI-powered assessment",
+    to: "/scan",
+    description: "Upload a photo of a rash or wound for an AI description",
     image: featureImage,
   },
   {
     icon: Calendar,
     title: "Vaccination Reminders",
+    to: "/tracker",
     description: "Never miss a shot - keep your due dates in one list",
     image: featureCalendar,
   },
   {
-    icon: Globe,
-    title: "Multilingual Support",
-    description: "Chat in English, Spanish or French",
+    icon: Activity,
+    title: "Risk Check",
+    to: "/check",
+    description: "Estimate diabetes risk with a trained model",
     image: featureVoice,
   },
   {
     icon: Shield,
     title: "Privacy First",
-    description: "Each account can only read its own data",
+    to: "/about",
+    description: "No account: your tracker stays on your device",
     image: featureImage,
   },
 ];
@@ -52,8 +58,8 @@ const Features = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {features.map((feature, index) => (
+            <Link key={index} to={feature.to} className="block">
             <Card
-              key={index}
               className="overflow-hidden hover-lift bg-card border-2 transition-all"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
@@ -77,6 +83,7 @@ const Features = () => {
                 </p>
               </div>
             </Card>
+            </Link>
           ))}
         </div>
       </div>

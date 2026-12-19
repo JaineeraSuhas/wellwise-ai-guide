@@ -1,8 +1,37 @@
 {
   "passages": 192,
-  "questions": 15,
-  "retrieval_top1": 0.667,
-  "retrieval_top3": 1.0,
-  "assess_median_ms": 0.43,
-  "ask_median_ms_without_llm": 1.5
+  "test_questions": 42,
+  "off_topic_questions": 5,
+  "methods": {
+    "keywords": {
+      "top1": 0.595,
+      "top3": 0.667,
+      "mrr": 0.665,
+      "median_ms": 0.69,
+      "answered": 41,
+      "off_topic_rejected": 0
+    },
+    "embeddings": {
+      "top1": 0.833,
+      "top3": 0.929,
+      "mrr": 0.891,
+      "median_ms": 9.39,
+      "answered": 38,
+      "off_topic_rejected": 5
+    },
+    "hybrid": {
+      "top1": 0.857,
+      "top3": 0.952,
+      "mrr": 0.912,
+      "median_ms": 10.66,
+      "answered": 30,
+      "off_topic_rejected": 5
+    }
+  },
+  "peak_memory_mb": {
+    "keywords": 162,
+    "embeddings": 359
+  },
+  "assess_median_ms": 0.53,
+  "ask_median_ms_without_llm": 10.22
 }

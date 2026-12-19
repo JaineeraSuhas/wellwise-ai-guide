@@ -34,12 +34,12 @@ const Hero = () => {
           
           <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto leading-relaxed">
             Ask health questions and keep your records in one place. 
-            Voice-powered, multilingual, and always here to help.
+            Free to use, with voice input and no login.
           </p>
           
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
-            <Link to="/auth">
+            <Link to="/chat">
               <Button 
                 size="lg" 
                 className="group bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-6 text-lg rounded-2xl shadow-lg hover:shadow-xl transition-all"
@@ -49,7 +49,7 @@ const Hero = () => {
               </Button>
             </Link>
             <Button asChild size="lg" variant="outline" className="px-8 py-6 text-lg rounded-2xl border-2 hover:bg-secondary">
-              <Link to="/check">Free Health Check</Link>
+              <Link to="/checkup">Free Health Checkup</Link>
             </Button>
             <Button 
               size="lg" 
@@ -69,7 +69,7 @@ const Hero = () => {
             </div>
             <div className="flex items-center gap-2">
               <Shield className="w-4 h-4 text-primary" />
-              <span>Privacy Protected</span>
+              <span>No Login</span>
             </div>
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-primary" />

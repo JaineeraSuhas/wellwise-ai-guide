@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 
 const Footer = () => {
@@ -15,7 +16,7 @@ const Footer = () => {
             </div>
             <p className="text-muted-foreground max-w-md">
               Your trusted AI health assistant for general health information, 
-              records and reminders.
+              risk checks and reminders.
             </p>
           </div>
           
@@ -27,7 +28,7 @@ const Footer = () => {
             <strong>Medical Disclaimer:</strong> HealthFit AI provides information for educational purposes only. 
             Always consult a licensed healthcare professional for medical advice.
           </p>
-          <p>© {new Date().getFullYear()} HealthFit AI</p>
+          <p>© {new Date().getFullYear()} HealthFit AI · <Link to="/about" className="underline">Privacy and safety</Link></p>
         </div>
       </div>
     </footer>

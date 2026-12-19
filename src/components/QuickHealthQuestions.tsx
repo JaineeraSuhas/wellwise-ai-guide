@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Activity, Heart, Brain, Pill, Thermometer, Stethoscope } from "lucide-react";
 
@@ -5,6 +6,7 @@ const healthQuestions = [
   {
     icon: Thermometer,
     title: "Symptoms Check",
+    ask: "What are the symptoms of diabetes?",
     description: "Get guidance on your symptoms",
     color: "text-accent",
     bgColor: "bg-accent/10",
@@ -12,6 +14,7 @@ const healthQuestions = [
   {
     icon: Pill,
     title: "Medications",
+    ask: "How is high blood pressure treated?",
     description: "Ask about drug interactions",
     color: "text-primary",
     bgColor: "bg-primary/10",
@@ -19,6 +22,7 @@ const healthQuestions = [
   {
     icon: Heart,
     title: "Preventive Care",
+    ask: "How can heart disease be prevented?",
     description: "Learn about screenings & vaccines",
     color: "text-red-500",
     bgColor: "bg-red-50 dark:bg-red-950/20",
@@ -26,6 +30,7 @@ const healthQuestions = [
   {
     icon: Brain,
     title: "Mental Health",
+    ask: "What are the signs of depression?",
     description: "Support for wellbeing",
     color: "text-purple-500",
     bgColor: "bg-purple-50 dark:bg-purple-950/20",
@@ -33,6 +38,7 @@ const healthQuestions = [
   {
     icon: Activity,
     title: "Nutrition & Fitness",
+    ask: "What is a healthy diet?",
     description: "Healthy lifestyle advice",
     color: "text-green-500",
     bgColor: "bg-green-50 dark:bg-green-950/20",
@@ -40,6 +46,7 @@ const healthQuestions = [
   {
     icon: Stethoscope,
     title: "Lab Results",
+    ask: "How is diabetes diagnosed?",
     description: "Understand your test results",
     color: "text-blue-500",
     bgColor: "bg-blue-50 dark:bg-blue-950/20",
@@ -61,8 +68,8 @@ const QuickHealthQuestions = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
           {healthQuestions.map((question, index) => (
+            <Link key={index} to={`/chat?q=${encodeURIComponent(question.ask)}`} className="block">
             <Card
-              key={index}
               className="p-6 hover-lift cursor-pointer group border-2 transition-all bg-card/50 backdrop-blur-sm"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
@@ -76,6 +83,7 @@ const QuickHealthQuestions = () => {
                 {question.description}
               </p>
             </Card>
+            </Link>
           ))}
         </div>
       </div>
